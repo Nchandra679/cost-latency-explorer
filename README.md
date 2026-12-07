@@ -4,7 +4,13 @@ An interactive, fully static page that estimates what routing requests between a
 repeated questions, would do to your bill and your latency. It combines **real prices and a latency snapshot of two OpenAI models**
 (`gpt-6-luna` and `gpt-6-sol`) with **traffic assumptions you set**. It estimates; it does not predict your bill.
 
-Not deployed yet. Run it locally (below).
+**Live: https://cost-latency-explorer.pages.dev**. Or run it locally (below).
+
+Example scenarios, as shareable links:
+
+- [Routing saves money but is slower in the tail](https://cost-latency-explorer.pages.dev/?vol=1000000&in=800&out=300&cache=40&split=70&fail=10): the median gets faster, p99 gets slower
+- [Cheaper but slower at the median](https://cost-latency-explorer.pages.dev/?vol=1000000&in=800&out=300&cache=0&split=90&fail=50): half of the small model's answers are re-run on the large one
+- [Costs more than it saves](https://cost-latency-explorer.pages.dev/?vol=10000&in=500&out=200&cache=10&split=60&fail=10): at low volume the fixed hosting cost dominates
 
 ## What it shows
 
