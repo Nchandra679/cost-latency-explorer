@@ -88,14 +88,17 @@ cost-latency-explorer/
 - Hit/miss labels are reliable for short and medium prompts (paraphrase 100% hit, novel 3-4%). They are NOT for the long RAG prompts: synthetic documents share sentence templates, so novel long prompts also hit (~78%). The UI's cache hit rate is a slider, so this only affects the cache-quality report, not the latency data.
 - Not RediSearch/HNSW: say so in the methodology drawer.
 
-## Models (decided)
-- Provider: Anthropic, one API key (`ANTHROPIC_API_KEY`), native Messages API streaming with exact usage counts.
-- Small: `claude-haiku-5-5` ($0.10 in / $0.50 out per MTok). Large: `claude-sonnet-5-5` ($2 in / $10 out). Prices from
-  platform.claude.com/docs/en/about-claude/pricing, as of 2026-12-06. Re-check before the real run and before launch.
-- Thinking is pinned off so reasoning tokens do not distort latency/cost: Haiku 5.5 `thinking: disabled`; Sonnet 5.5 rejects
-  `disabled`, so `thinking: between_tools` (turns off up-front thinking at effort <= high). Both `output_config.effort: medium`.
-  The pilot must show "thinking blocks seen: 0" for both tiers; otherwise adjust `request_extra` or disclose it.
+## Models (as shipped)
+- Provider: OpenAI (`OPENAI_API_KEY`), chat completions streaming with `stream_options.include_usage` for exact token counts.
+- Small: `gpt-6-luna` ($0.10 in / $0.50 out per MTok). Large: `gpt-6-sol` ($2.00 in / $10.00 out). Standard-tier prices from
+  OpenAI's pricing page, as of 2026-12-06. Re-check before any re-run and before launch.
+- Reasoning is pinned off (`reasoning_effort: none`) so hidden reasoning tokens do not distort latency or cost. The full run saw
+  0 thinking blocks on both tiers. Any re-run must show "thinking blocks seen: 0", or the setting must be disclosed.
+- Account rate limits forced `rpm` 10 (small) and 3 (large) with concurrency 1, so samples are unloaded best-case.
+- Anthropic is still supported through `benchmarker/pricing_config.anthropic.example.json` (model IDs and prices are placeholders
+  to fill in and verify).
 - Pilot first: `--limit 10 --yes` (writes `benchmarker/raw/pilot.json`, never the public dataset). Full run only with explicit approval.
+- Full documentation lives in `docs/`; keep this file as internal configuration, not public documentation.
 
 ## Secrets and data handling
 - The benchmarker needs provider API keys and possibly a Redis URL. Read from environment variables only. Never commit keys,

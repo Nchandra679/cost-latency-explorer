@@ -1,33 +1,64 @@
-# LLM Routing and Semantic Caching: Cost and Latency Explorer
+# Routing and semantic caching: a cost and latency explorer
 
-Interactive, fully static explorer for the cost crossover and tail-latency trade-offs of model routing and semantic caching.
-Every scenario is a shareable URL: `?vol=&in=&out=&cache=&split=&fail=`.
+An interactive, fully static page that estimates what routing requests between a small and a large language model, and caching
+repeated questions, would do to your bill and your latency. It combines **real prices and a latency snapshot of two OpenAI models**
+(`gpt-6-luna` and `gpt-6-sol`) with **traffic assumptions you set**. It estimates; it does not predict your bill.
 
-Project config, model, and phase gates live in `.ultron/project.md`.
+Not deployed yet. Run it locally (below).
 
-## Run
-    npm install
-    npm run dev          # http://localhost:5173
-    npm run lint && npm test && npm run build
+## What it shows
 
-## Data
-`public/data/benchmarks.json` currently holds PLACEHOLDER numbers (flagged `meta.placeholder: true`, and the UI shows a warning).
-To replace them with real telemetry:
+- Monthly cost against request volume, with your volume and the break-even point marked
+- Where the routed bill goes: small-model attempts, re-runs on the large model, direct large calls, cache lookups, hosting
+- p50, p95 and p99 latency against always using the large model, simulated from measured samples
+- Six illustrative scenarios, including ones where routing loses money or is slower at the median
 
-    python3.12 -m venv .venv && .venv/bin/pip install -r benchmarker/cache_service/requirements.txt
-    cp .env.example .env            # add OPENAI_API_KEY (or ANTHROPIC_API_KEY); .env is gitignored
-    # benchmarker/pricing_config.json (default): small = gpt-6-luna, large = gpt-6-sol, OpenAI standard prices as of 2026-12-06 (re-check; set region).
-    # For Claude add: --config benchmarker/pricing_config.anthropic.example.json (fill in prices first)
-    python3.12 benchmarker/generate_prompts.py        # writes benchmarker/prompts.jsonl (300 synthetic prompts, free)
-    benchmarker/cache_service/run.sh &                 # local Redis :6380 + cache service :8099
-    .venv/bin/python benchmarker/cache_service/seed_cache.py && .venv/bin/python benchmarker/cache_service/cache_report.py
-    export CACHE_LOOKUP_URL=http://127.0.0.1:8099/lookup
-    set -a; . ./.env; set +a
-    .venv/bin/python benchmarker/run_benchmarks.py --dry-run             # shows models + max spend
-    .venv/bin/python benchmarker/run_benchmarks.py --limit 10 --yes   # pilot, cents; writes benchmarker/raw/pilot.json
-    .venv/bin/python benchmarker/run_benchmarks.py --yes              # full run, spends real money
+Every scenario is a shareable URL: `?vol=&in=&out=&cache=&split=&fail=&len=`
+(requests a month, input tokens, output tokens, cache hit %, % routed to the small model, escalation %, and
+`all|short|medium|long` prompt length for latency).
+
+## How much to trust it
+
+- **The savings are mostly the price list.** The small model costs 5% of the large one per token, so routing saves money until
+  almost every small-model answer is rejected. Whether the small model is *good enough* for your requests is not measured.
+- **Latency is a best case.** Measured from one home connection, one request at a time, no load. The median is solid; the
+  p95 and p99 tail rests on 300 samples and is uncertain (the large model's p99 TTFT is 1,690 ms, with a 95% interval of 1,414 to 1,906).
+- **The cache is local.** Its hit rate is a slider, and its lookup time is measured against a Redis instance on the author's machine,
+  not a hosted vector database.
+- In the default scenario routing is faster at the median and **slower at p99**, because escalated requests wait for two calls.
+
+Read [docs/limitations.md](docs/limitations.md) before using a number from this page.
+
+## Documentation
+
+| Page | For |
+|---|---|
+| [docs/methodology.md](docs/methodology.md) | How every number is made, the cost and latency models, and a worked example you can check by hand |
+| [docs/limitations.md](docs/limitations.md) | What the data cannot tell you |
+| [docs/running-the-benchmark.md](docs/running-the-benchmark.md) | Re-collecting the data with your own models, prices and machine |
+
+## Run it
+
+```bash
+npm install
+npm run dev                          # http://localhost:5173
+npm run lint && npm test && npm run build
+```
+
+Python tests for the benchmarker: `.venv/bin/python -m pytest -q benchmarker/tests` (set up the virtual environment as described in
+[running-the-benchmark.md](docs/running-the-benchmark.md)).
 
 ## Layout
-- `src/engine/` pure TypeScript model (`calculator.ts`), URL sync (`urlState.ts`), presets
-- `src/components/` controls, crossover banner, cost curve, latency chart, methodology drawer
-- `benchmarker/` offline Python runner
+
+- `src/engine/`: pure TypeScript model (`calculator.ts`), URL state (`urlState.ts`), presets
+- `src/components/`: controls, banner, cost chart, cost breakdown, latency chart, methodology drawer
+- `public/data/benchmarks.json`: the baked dataset the page reads. Nothing is fetched from an API at runtime
+- `benchmarker/`: the offline Python runner, local cache service and synthetic prompt generator
+- `docs/`: documentation. `.ultron/project.md` holds internal project configuration
+
+## Notes
+
+This project is independent and is not affiliated with or endorsed by OpenAI. Model names say what was measured. Prices are a
+snapshot of the standard tier dated 2026-12-06: check the provider's pricing page.
+
+No license has been chosen yet. One will be added before this repository is made public.
