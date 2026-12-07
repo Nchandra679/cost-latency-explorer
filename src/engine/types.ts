@@ -31,6 +31,14 @@ export interface BucketTtft {
   large: Percentiles
 }
 
+/** Empirical per-request samples for one model tier. */
+export interface TierSamples {
+  /** TTFT (ms) samples grouped by prompt-length bucket. */
+  ttft: Record<PromptBucket, number[]>
+  /** Throughput (tokens/sec) samples, from completions long enough to measure it reliably. */
+  tps: number[]
+}
+
 export interface Benchmarks {
   meta: {
     placeholder: boolean
@@ -47,6 +55,8 @@ export interface Benchmarks {
   tiers: { small: TierTelemetry; large: TierTelemetry; cache: TierTelemetry }
   /** Optional TTFT split by prompt length bucket (absent in older datasets). */
   ttftByBucket?: Record<PromptBucket, BucketTtft>
+  /** Optional raw samples; when present, latency percentiles are true mixture quantiles instead of a blend. */
+  samples?: { small: TierSamples; large: TierSamples }
 }
 
 export interface Scenario {
