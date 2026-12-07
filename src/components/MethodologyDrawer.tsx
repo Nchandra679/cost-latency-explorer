@@ -56,6 +56,10 @@ export default function MethodologyDrawer({ data }: { data: Benchmarks }) {
           Latency was measured one request at a time with no load, so real tail latency will be higher. The p95 and p99 figures rest on 300 samples and are uncertain.
         </li>
         <li>
+          Newer models exist: OpenAI also lists a newer large model (gpt-6.2-sol) at the same price as the one measured, so its speed may differ from
+          the figures shown.
+        </li>
+        <li>
           Full methodology, a worked example and the complete list of limitations are in the <code>docs/</code> folder of the repository.
         </li>
       </ul>
