@@ -54,7 +54,7 @@ Python tests for the benchmarker: `.venv/bin/python -m pytest -q benchmarker/tes
 - `src/components/`: controls, banner, cost chart, cost breakdown, latency chart, methodology drawer
 - `public/data/benchmarks.json`: the baked dataset the page reads. Nothing is fetched from an API at runtime
 - `benchmarker/`: the offline Python runner, local cache service and synthetic prompt generator
-- `docs/`: documentation. `.ultron/project.md` holds internal project configuration
+- `docs/`: documentation
 
 ## Notes
 

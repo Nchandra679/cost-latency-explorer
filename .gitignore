@@ -8,3 +8,7 @@ __pycache__
 !.env.example
 .DS_Store
 benchmarker/raw/
+
+# Local tooling and agent configuration, not part of the project
+.claude/
+.ultron/
