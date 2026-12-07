@@ -42,7 +42,7 @@ export default function CrossoverBanner({ data, scenario, lat }: { data: Benchma
         </li>
         <li>
           {hit === 0
-            ? 'Routing alone already beats the baseline at this volume; the cache adds to that.'
+            ? 'Routing alone beats the baseline at this volume, so no cache hits are needed to win.'
             : hit === null
               ? 'No cache hit rate makes it win at this volume. The fixed hosting cost dominates; a higher volume may.'
               : `Minimum cache hit rate to win at this volume: ${Math.round(hit * 100)}%.`}
