@@ -16,6 +16,9 @@ export default function CostCurveChart({ data, scenario }: { data: Benchmarks; s
   const breakEvenFraction = showBreakEven ? along(breakEven) : 0
   // Put the label on the side facing away from the "You" marker when there is room, and never past the right edge.
   const labelOnLeft = breakEvenFraction > 0.7 || (along(Math.max(scenario.volume, lo)) > breakEvenFraction && breakEvenFraction >= 0.3)
+  // A centred "You" label would run over the axis numbers at either edge, so lean it inward there.
+  const youFraction = along(Math.max(scenario.volume, lo))
+  const youPosition = youFraction < 0.1 ? 'insideTopLeft' : youFraction > 0.9 ? 'insideTopRight' : 'top'
   const points = costCurve(data, scenario, defaultVolumes(25, lo, hi))
   const here = costs(data, scenario)
   const largeName = data.tiers.large.model
@@ -52,7 +55,7 @@ export default function CostCurveChart({ data, scenario }: { data: Benchmarks; s
             />
             <Tooltip formatter={(v) => usd(Number(v))} labelFormatter={(l) => `${Number(l).toLocaleString()} req/mo`} />
             <Legend verticalAlign="bottom" height={28} />
-            <ReferenceLine x={scenario.volume} stroke="#0f172a" strokeDasharray="4 4" label={{ value: 'You', position: 'top', fontSize: 11 }} />
+            <ReferenceLine x={scenario.volume} stroke="#0f172a" strokeDasharray="4 4" label={{ value: 'You', position: youPosition, fontSize: 11 }} />
             {showBreakEven && breakEven <= hi && (
               <ReferenceLine x={breakEven} stroke="#b45309" strokeDasharray="4 4" label={{ value: 'Break-even', position: labelOnLeft ? 'insideTopRight' : 'insideTopLeft', fontSize: 11 }} />
             )}
