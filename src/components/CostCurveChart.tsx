@@ -11,6 +11,11 @@ export default function CostCurveChart({ data, scenario }: { data: Benchmarks; s
   const showBreakEven = breakEven !== null && breakEven > 0
   const lo = Math.max(1e3, Math.min(1e4, scenario.volume, showBreakEven ? breakEven : 1e4))
   const hi = Math.max(1e7, scenario.volume)
+  // Where the break-even marker sits across the log axis, so its label can go on the side with room.
+  const along = (v: number) => (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))
+  const breakEvenFraction = showBreakEven ? along(breakEven) : 0
+  // Put the label on the side facing away from the "You" marker when there is room, and never past the right edge.
+  const labelOnLeft = breakEvenFraction > 0.7 || (along(Math.max(scenario.volume, lo)) > breakEvenFraction && breakEvenFraction >= 0.3)
   const points = costCurve(data, scenario, defaultVolumes(25, lo, hi))
   const here = costs(data, scenario)
   const largeName = data.tiers.large.model
@@ -49,7 +54,7 @@ export default function CostCurveChart({ data, scenario }: { data: Benchmarks; s
             <Legend verticalAlign="bottom" height={28} />
             <ReferenceLine x={scenario.volume} stroke="#0f172a" strokeDasharray="4 4" label={{ value: 'You', position: 'top', fontSize: 11 }} />
             {showBreakEven && breakEven <= hi && (
-              <ReferenceLine x={breakEven} stroke="#b45309" strokeDasharray="4 4" label={{ value: 'Break-even', position: 'insideTopRight', fontSize: 11 }} />
+              <ReferenceLine x={breakEven} stroke="#b45309" strokeDasharray="4 4" label={{ value: 'Break-even', position: labelOnLeft ? 'insideTopRight' : 'insideTopLeft', fontSize: 11 }} />
             )}
             <Line type="monotone" dataKey="naive" name={`Always ${largeName}`} stroke="#475569" strokeWidth={2} dot={false} isAnimationActive={false} />
             <Line type="monotone" dataKey="routed" name="Routed + cached" stroke="#4338ca" strokeWidth={2} strokeDasharray="6 3" dot={false} isAnimationActive={false} />
