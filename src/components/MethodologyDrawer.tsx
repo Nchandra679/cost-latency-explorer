@@ -16,9 +16,15 @@ export default function MethodologyDrawer({ data }: { data: Benchmarks }) {
         <dt className="text-slate-500">Notes</dt><dd>{m.notes}</dd>
       </dl>
       <p className="mt-3 text-sm text-slate-600">
-        Cost = C_infra + N * [ h*C_cache + (1-h) * ( r*(C_small + p_fail*C_large) + (1-r)*C_large ) ].
-        Latency = TTFT + output tokens / TPS + network, per percentile. Escalated retries add the small attempt before the large one.
-        Routed percentiles are a probability-weighted blend of per-tier percentiles, an approximation rather than an exact mixture quantile.
+        Cost = C_infra + N * [ C_cache + (1-h) * ( r*(C_small + p_fail*C_large) + (1-r)*C_large ) ]. The cache lookup is charged on every
+        request because it runs before anyone knows whether it will hit. An escalated request pays for the small attempt and then the large call.
+      </p>
+      <p className="mt-2 text-sm text-slate-600">
+        {data.samples
+          ? 'Latency percentiles come from simulating 20,000 requests drawn from the measured samples (fixed seed, so a shared link always shows the same numbers): each request draws a cache lookup and a network hop, then on a miss a small-model attempt (plus the large call after it when escalated) or a large-model call. Percentiles are read from that simulated mix, so a rare slow path such as escalation shows up in p95 and p99. Time to first token and throughput are drawn independently.'
+          : 'Latency percentiles are a probability-weighted average of per-tier percentiles. That is an approximation, not a true quantile of the mix, and it can understate the tail.'}{' '}
+        Measured time to first token already includes the round trip to the model provider, so no extra network is added to model calls. The
+        measured network figure stands in for the one extra hop a routed request makes to a hosted cache or router.
       </p>
       <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-600">
         <li>

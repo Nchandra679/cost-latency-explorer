@@ -50,12 +50,14 @@ cost-latency-explorer/
 - preview production build: `npm run preview`
 
 ## Core model (calculator.ts must match this exactly)
-- Cost_total = C_infra + N × [ h·C_cache + (1−h)·( r·(C_small + p_fail·C_large) + (1−r)·C_large ) ]
+- Cost_total = C_infra + N × [ C_cache + (1−h)·( r·(C_small + p_fail·C_large) + (1−r)·C_large ) ]
+  (Deviation from the roadmap, which had h·C_cache: the lookup runs on every request, so C_cache applies to all N.)
   N = monthly requests, h = cache hit rate, r = share routed to small model, p_fail = escalation/retry rate,
   C_infra = fixed cache hosting cost.
 - Baseline for comparison: Naive = 100% Frontier model.
-- Latency: L_req = TTFT + (output_tokens ÷ TPS) + L_network/router, evaluated per tier from percentile telemetry,
-  with sequential latency penalties on escalated retries.
+- Latency: per-request simulation from measured samples (20,000 seeded draws), percentiles read from the simulated mix.
+  naive = TTFT_large + out/TPS_large; routed = lookup + one network hop + (miss path: small attempt, plus large after it when escalated).
+  Measured TTFT already includes the client-to-provider round trip. Falls back to a weighted blend when raw samples are absent.
 - Crossover solver: analytical or binary search; returns the volume/hit-rate where routed+cached beats naive.
 
 ## Phases and done criteria (use as verify gates)

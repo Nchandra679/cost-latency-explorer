@@ -30,6 +30,18 @@ describe('public/data/benchmarks.json schema', () => {
       pct(split[k].large)
     }
   })
+  it('has non-empty positive latency samples when present', () => {
+    const smp = (raw as { samples?: Record<string, { ttft: Record<string, number[]>; tps: number[] }> }).samples
+    if (!smp) return
+    for (const t of ['small', 'large']) {
+      expect(smp[t].tps.length).toBeGreaterThan(0)
+      expect(smp[t].tps.every((x) => x > 0)).toBe(true)
+      for (const k of ['short', 'medium', 'long']) {
+        expect(smp[t].ttft[k].length).toBeGreaterThan(0)
+        expect(smp[t].ttft[k].every((x) => x > 0)).toBe(true)
+      }
+    }
+  })
   it('flags placeholder data until real telemetry is baked in', () => {
     expect(typeof raw.meta.placeholder).toBe('boolean')
   })

@@ -18,8 +18,12 @@ export interface CostBreakdown {
 }
 
 /**
- * Cost_total = C_infra + N * [ h*C_cache + (1-h) * ( r*(C_small + p_fail*C_large) + (1-r)*C_large ) ]
+ * Cost_total = C_infra + N * [ C_cache + (1-h) * ( r*(C_small + p_fail*C_large) + (1-r)*C_large ) ]
  * Naive baseline = N * C_large (100% frontier model).
+ *
+ * DEVIATION FROM THE ROADMAP FORMULA, which charges the lookup only on hits (h*C_cache): every request
+ * must query the cache before it is known to be a hit or a miss, so C_cache applies to all N requests.
+ * A hit costs only the lookup. The two forms are identical while C_cache is 0.
  */
 export function costs(b: Benchmarks, s: Scenario): CostBreakdown {
   const h = clamp01(s.cacheHit)
@@ -29,7 +33,7 @@ export function costs(b: Benchmarks, s: Scenario): CostBreakdown {
   const cSmall = requestCost(b.tiers.small, s)
   const cCache = b.tiers.cache.perRequestUsd ?? 0
   const miss = r * (cSmall + p * cLarge) + (1 - r) * cLarge
-  const routedPerRequest = h * cCache + (1 - h) * miss
+  const routedPerRequest = cCache + (1 - h) * miss
   const naive = s.volume * cLarge
   const routed = b.infraMonthlyUsd + s.volume * routedPerRequest
   return { naive, routed, routedPerRequest, largePerRequest: cLarge, savings: naive - routed }
@@ -68,9 +72,8 @@ export function crossoverCacheHit(b: Benchmarks, s: Scenario): number | null {
   return hi
 }
 
-function tierLatency(t: TierTelemetry, k: PercentileKey, outputTokens: number, networkMs: number): number {
-  const gen = t.id === 'cache' ? 0 : (outputTokens / t.tps[k]) * 1000
-  return t.ttftMs[k] + gen + networkMs
+function tierLatency(t: TierTelemetry, k: PercentileKey, outputTokens: number): number {
+  return t.ttftMs[k] + (outputTokens / t.tps[k]) * 1000
 }
 
 /** Benchmarks with the model tiers' TTFT replaced by the chosen prompt-length bucket. Pooled when 'all' or no split exists. */
@@ -90,15 +93,24 @@ export function forPromptLength(b: Benchmarks, len: PromptLen = 'all'): Benchmar
 export interface LatencyResult {
   naive: Percentiles
   routed: Percentiles
+  /** 'mixture': true quantiles of the simulated request mix. 'blend': weighted average of per-tier percentiles (approximate). */
+  method: 'mixture' | 'blend'
 }
 
 /**
- * L_req = TTFT + output_tokens / TPS + L_network, per percentile, per tier.
- * Escalated retries are sequential: small attempt then large.
- * KNOWN LIMITATION: percentiles of the routed mix are a probability-weighted blend of per-tier
- * percentiles, not a true mixture quantile. Document this in the methodology drawer.
+ * Latency model, per request:
+ *   naive  = TTFT_large + output_tokens / TPS_large
+ *   routed = lookup + network_hop + ( hit ? 0 : small attempt, plus the large call after it when escalated, or the large call alone )
+ * Measured TTFT already includes the client-to-provider round trip, so no extra network is added to model calls.
+ * The measured network figure stands in for the extra hop to a hosted cache/router that a routed request makes once.
+ * Escalations are sequential: the small attempt completes, then the large call runs.
  */
 export function latency(base: Benchmarks, s: Scenario): LatencyResult {
+  return base.samples ? mixtureLatency(base, s) : blendLatency(base, s)
+}
+
+/** Fallback for datasets without raw samples. Weighted average of per-tier percentiles: NOT a true quantile of the mix. */
+function blendLatency(base: Benchmarks, s: Scenario): LatencyResult {
   const b = forPromptLength(base, s.promptLen)
   const h = clamp01(s.cacheHit)
   const r = clamp01(s.smallShare)
@@ -106,16 +118,95 @@ export function latency(base: Benchmarks, s: Scenario): LatencyResult {
   const naive = {} as Percentiles
   const routed = {} as Percentiles
   for (const k of PCTS) {
-    const net = b.networkMs[k]
-    const large = tierLatency(b.tiers.large, k, s.outputTokens, net)
-    const small = tierLatency(b.tiers.small, k, s.outputTokens, net)
-    const hit = tierLatency(b.tiers.cache, k, s.outputTokens, net)
-    const escalated = small + large
-    const miss = r * ((1 - p) * small + p * escalated) + (1 - r) * large
+    const large = tierLatency(b.tiers.large, k, s.outputTokens)
+    const small = tierLatency(b.tiers.small, k, s.outputTokens)
+    const front = b.tiers.cache.ttftMs[k] + b.networkMs[k]
+    const miss = r * ((1 - p) * small + p * (small + large)) + (1 - r) * large
     naive[k] = large
-    routed[k] = h * hit + (1 - h) * miss
+    routed[k] = front + (1 - h) * miss
   }
-  return { naive, routed }
+  return { naive, routed, method: 'blend' }
+}
+
+const DRAWS = 20_000
+
+/** mulberry32: small seeded PRNG so results are identical on every load and every slider position. */
+function prng(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+const STREAMS = ['lookup', 'net', 'hit', 'route', 'fail', 'ttftS', 'tpsS', 'ttftL', 'tpsL', 'ttftE', 'tpsE', 'ttftN', 'tpsN'] as const
+type Stream = (typeof STREAMS)[number]
+let streams: Record<Stream, Float64Array> | null = null
+
+/** Fixed uniform streams (common random numbers) so the mixture varies smoothly as sliders move. */
+function getStreams(): Record<Stream, Float64Array> {
+  if (!streams) {
+    const rnd = prng(20261206)
+    const out = {} as Record<Stream, Float64Array>
+    for (const name of STREAMS) {
+      const a = new Float64Array(DRAWS)
+      for (let i = 0; i < DRAWS; i++) a[i] = rnd()
+      out[name] = a
+    }
+    streams = out
+  }
+  return streams
+}
+
+/** Quantile function through the three known percentiles (flat below p50 and above p99). */
+function quantileFromPcts(p: Percentiles, u: number): number {
+  if (u <= 0.5) return p.p50
+  if (u <= 0.95) return p.p50 + ((u - 0.5) / 0.45) * (p.p95 - p.p50)
+  if (u <= 0.99) return p.p95 + ((u - 0.95) / 0.04) * (p.p99 - p.p95)
+  return p.p99
+}
+
+const pick = (a: number[], u: number) => a[Math.min(a.length - 1, Math.floor(u * a.length))]
+
+function nearestRank(sorted: Float64Array, q: number): number {
+  return sorted[Math.max(0, Math.ceil(q * sorted.length) - 1)]
+}
+
+function mixtureLatency(b: Benchmarks, s: Scenario): LatencyResult {
+  const smp = b.samples!
+  const len = s.promptLen ?? 'all'
+  const pool = (t: { ttft: Record<string, number[]> }) =>
+    len === 'all' ? Object.values(t.ttft).flat() : t.ttft[len] ?? Object.values(t.ttft).flat()
+  const ttftS = pool(smp.small)
+  const ttftL = pool(smp.large)
+  const h = clamp01(s.cacheHit)
+  const r = clamp01(s.smallShare)
+  const p = clamp01(s.failRate)
+  const gen = s.outputTokens * 1000
+  const u = getStreams()
+  const naive = new Float64Array(DRAWS)
+  const routed = new Float64Array(DRAWS)
+  for (let i = 0; i < DRAWS; i++) {
+    const large = pick(ttftL, u.ttftL[i]) + gen / pick(smp.large.tps, u.tpsL[i])
+    naive[i] = pick(ttftL, u.ttftN[i]) + gen / pick(smp.large.tps, u.tpsN[i])
+    let t = quantileFromPcts(b.tiers.cache.ttftMs, u.lookup[i]) + quantileFromPcts(b.networkMs, u.net[i])
+    if (u.hit[i] >= h) {
+      if (u.route[i] < r) {
+        t += pick(ttftS, u.ttftS[i]) + gen / pick(smp.small.tps, u.tpsS[i])
+        if (u.fail[i] < p) t += pick(ttftL, u.ttftE[i]) + gen / pick(smp.large.tps, u.tpsE[i])
+      } else {
+        t += large
+      }
+    }
+    routed[i] = t
+  }
+  naive.sort()
+  routed.sort()
+  const pc = (a: Float64Array): Percentiles => ({ p50: nearestRank(a, 0.5), p95: nearestRank(a, 0.95), p99: nearestRank(a, 0.99) })
+  return { naive: pc(naive), routed: pc(routed), method: 'mixture' }
 }
 
 export interface CurvePoint {

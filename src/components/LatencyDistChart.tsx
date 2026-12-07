@@ -11,7 +11,12 @@ export default function LatencyDistChart({ data, scenario }: { data: Benchmarks;
   }))
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="mb-2 font-medium">End-to-end latency (ms)</h2>
+      <h2 className="font-medium">End-to-end latency (ms)</h2>
+      <p className="mb-2 text-xs text-slate-500">
+        {l.method === 'mixture'
+          ? 'Simulated from 300 measured samples per model: unloaded, one home connection, reasoning off.'
+          : 'Approximate: a weighted blend of per-tier percentiles, not a true quantile.'}
+      </p>
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} margin={{ left: 8, right: 16, top: 8 }}>

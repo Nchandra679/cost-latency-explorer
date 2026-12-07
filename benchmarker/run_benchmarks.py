@@ -57,6 +57,30 @@ def ttft_by_bucket(samples: dict, buckets=("short", "medium", "long")) -> dict:
     return out
 
 
+# Throughput from very short completions is dominated by ramp-up noise, so it is excluded from the
+# per-request throughput sample (the long prompts produced a median of only ~19 output tokens).
+MIN_TPS_OUT_TOKENS = 100
+
+
+def latency_samples(samples: dict, buckets=("short", "medium", "long")) -> dict:
+    """Empirical per-request samples the browser uses to compute true mixture percentiles.
+
+    Per model tier: TTFT samples grouped by prompt-length bucket, and one pooled list of
+    throughput (tokens/sec) samples taken from completions of at least MIN_TPS_OUT_TOKENS tokens.
+    TTFT and throughput are drawn independently by the calculator (they are weakly related).
+    Returns {} if the samples carry no bucket labels.
+    """
+    out = {}
+    for t in ("small", "large"):
+        rows = samples.get(t, [])
+        ttft = {b: [round(x["ttft_ms"], 1) for x in rows if x.get("bucket") == b] for b in buckets}
+        tps = [round(x["tps"], 1) for x in rows if x.get("out_tokens", 0) >= MIN_TPS_OUT_TOKENS and x.get("tps", 0) > 0]
+        if not all(ttft.values()) or not tps:
+            return {}
+        out[t] = {"ttft": ttft, "tps": tps}
+    return out
+
+
 def slow_tail_pcts(values: list[float]) -> dict:
     """Throughput at each latency percentile: the p95/p99 entries are the *slow* tail (low percentiles of tps)."""
     return {
@@ -379,6 +403,9 @@ async def main(args: argparse.Namespace) -> None:
     split = ttft_by_bucket(samples_out)
     if split:
         out["ttftByBucket"] = split
+    lat = latency_samples(samples_out)
+    if lat:
+        out["samples"] = lat
     out_path = OUT
     if args.limit:  # pilot: never overwrite the public dataset with a tiny sample
         out_path = ROOT / "benchmarker" / "raw" / "pilot.json"
