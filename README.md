@@ -61,4 +61,4 @@ Python tests for the benchmarker: `.venv/bin/python -m pytest -q benchmarker/tes
 This project is independent and is not affiliated with or endorsed by OpenAI. Model names say what was measured. Prices are a
 snapshot of the standard tier dated 2026-12-06: check the provider's pricing page.
 
-No license has been chosen yet. One will be added before this repository is made public.
+Released under the [MIT License](LICENSE).
