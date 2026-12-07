@@ -1,0 +1,8 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+
+# The baked dataset changes only when the benchmark is re-run; keep it cacheable for a few minutes.
+/data/*
+  Cache-Control: public, max-age=300, must-revalidate
