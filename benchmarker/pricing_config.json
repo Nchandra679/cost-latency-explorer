@@ -1,0 +1,53 @@
+{
+  "_comment": "Default config: OpenAI. Prices are STANDARD tier, USD per 1M tokens, from developers.openai.com/api/docs/pricing on pricing_as_of. Re-check before every run. Keys come from env vars only. For Claude, see pricing_config.anthropic.example.json and pass --config.",
+  "pricing_as_of": "2026-12-06",
+  "region": "Local machine (America/Los_Angeles timezone), consumer internet connection, not a cloud region",
+  "infra_monthly_usd": 50,
+  "network_ms_note": "Measured as HTTP round-trip to a trivial endpoint; see run_benchmarks.py",
+  "tiers": {
+    "small": {
+      "label": "Small / Fast",
+      "model": "gpt-6-luna",
+      "base_url": "https://api.openai.com/v1",
+      "api_key_env": "OPENAI_API_KEY",
+      "input_per_1m": 0.1,
+      "output_per_1m": 0.5,
+      "provider": "openai",
+      "request_extra": {
+        "reasoning_effort": "none"
+      },
+      "max_tokens_param": "max_completion_tokens",
+      "rpm": 10,
+      "concurrency": 1
+    },
+    "large": {
+      "label": "Frontier / Reasoning",
+      "model": "gpt-6-sol",
+      "base_url": "https://api.openai.com/v1",
+      "api_key_env": "OPENAI_API_KEY",
+      "input_per_1m": 2.0,
+      "output_per_1m": 10.0,
+      "provider": "openai",
+      "request_extra": {
+        "reasoning_effort": "none"
+      },
+      "max_tokens_param": "max_completion_tokens",
+      "rpm": 3,
+      "concurrency": 1
+    },
+    "cache": {
+      "label": "Semantic cache lookup",
+      "lookup_url_env": "CACHE_LOOKUP_URL",
+      "per_request_usd": 0,
+      "_note": "Local cache has no per-call fee; set a real figure if your embedding step is billed."
+    }
+  },
+  "prompts": {
+    "count": 300,
+    "max_output_tokens": 300,
+    "concurrency": 4,
+    "file": "benchmarker/prompts.jsonl",
+    "_comment": "One JSON object per line: {\"prompt\": \"...\"}. Use non-sensitive prompts of varied length."
+  },
+  "_rate_limit_note": "rpm = this account's requests/min limit from platform.openai.com/account/rate-limits (observed 2026-12-06: luna 10, sol 3). Raise these when your limits increase; 0 = unlimited. concurrency 1 keeps latency samples uncontended."
+}

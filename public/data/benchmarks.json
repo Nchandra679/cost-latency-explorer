@@ -1,0 +1,115 @@
+{
+  "meta": {
+    "placeholder": false,
+    "collectedAt": "2026-12-07",
+    "pricingAsOf": "2026-12-06",
+    "region": "Local machine (America/Los_Angeles timezone), consumer internet connection, not a cloud region",
+    "promptLengthsTokens": "short: 120 prompts, ~22-31 tokens (median ~27); medium: 90 prompts, ~96-119 tokens (median ~106); long: 90 prompts, ~1012-2382 tokens (median ~1705); max 300 output tokens",
+    "samplesPerTier": 300,
+    "notes": "TTFT = time to first visible text token. Tokens/sec uses the API-reported output token count over the time after the first token. Request settings: {\"small\": {\"reasoning_effort\": \"none\"}, \"large\": {\"reasoning_effort\": \"none\"}}; thinking blocks returned: 0."
+  },
+  "networkMs": {
+    "p50": 70.6,
+    "p95": 76.33,
+    "p99": 135.49
+  },
+  "infraMonthlyUsd": 50,
+  "tiers": {
+    "small": {
+      "id": "small",
+      "label": "Small / Fast",
+      "model": "gpt-6-luna",
+      "samples": 300,
+      "ttftMs": {
+        "p50": 587.22,
+        "p95": 859.74,
+        "p99": 1134.22
+      },
+      "tps": {
+        "p50": 156.61,
+        "p95": 126.86,
+        "p99": 103.58
+      },
+      "inputPer1M": 0.1,
+      "outputPer1M": 0.5
+    },
+    "large": {
+      "id": "large",
+      "label": "Frontier / Reasoning",
+      "model": "gpt-6-sol",
+      "samples": 300,
+      "ttftMs": {
+        "p50": 798.83,
+        "p95": 1224.04,
+        "p99": 1689.93
+      },
+      "tps": {
+        "p50": 124.33,
+        "p95": 97.11,
+        "p99": 90.64
+      },
+      "inputPer1M": 2.0,
+      "outputPer1M": 10.0
+    },
+    "cache": {
+      "id": "cache",
+      "label": "Semantic cache lookup",
+      "model": "semantic-cache",
+      "samples": 300,
+      "ttftMs": {
+        "p50": 16.91,
+        "p95": 111.59,
+        "p99": 128.77
+      },
+      "tps": {
+        "p50": 1,
+        "p95": 1,
+        "p99": 1
+      },
+      "inputPer1M": 0,
+      "outputPer1M": 0,
+      "perRequestUsd": 0
+    }
+  },
+  "ttftByBucket": {
+    "short": {
+      "samples": 120,
+      "small": {
+        "p50": 590.79,
+        "p95": 809.06,
+        "p99": 969.26
+      },
+      "large": {
+        "p50": 785.31,
+        "p95": 1181.82,
+        "p99": 1519.74
+      }
+    },
+    "medium": {
+      "samples": 90,
+      "small": {
+        "p50": 572.89,
+        "p95": 900.09,
+        "p99": 1887.54
+      },
+      "large": {
+        "p50": 798.89,
+        "p95": 1348.73,
+        "p99": 1906.34
+      }
+    },
+    "long": {
+      "samples": 90,
+      "small": {
+        "p50": 584.84,
+        "p95": 960.26,
+        "p99": 1788.0
+      },
+      "large": {
+        "p50": 803.46,
+        "p95": 1224.04,
+        "p99": 2804.85
+      }
+    }
+  }
+}

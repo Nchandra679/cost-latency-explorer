@@ -1,0 +1,57 @@
+{
+  "_comment": "Example Anthropic config (use with --config). Thinking settings carried over from the earlier Claude setup. Model IDs and prices are NOT verified: copy current prices from platform.claude.com/docs/en/about-claude/pricing and confirm the IDs, then set pricing_as_of. Verify in a pilot that thinking blocks seen = 0.",
+  "pricing_as_of": "FILL-IN (YYYY-MM-DD)",
+  "region": "FILL-IN: where you run the benchmark from (city/cloud region)",
+  "infra_monthly_usd": 50,
+  "network_ms_note": "Measured as HTTP round-trip to a trivial endpoint; see run_benchmarks.py",
+  "tiers": {
+    "small": {
+      "label": "Small / Fast",
+      "model": "claude-haiku-5-5",
+      "base_url": "https://api.anthropic.com",
+      "api_key_env": "ANTHROPIC_API_KEY",
+      "input_per_1m": 0,
+      "output_per_1m": 0,
+      "provider": "anthropic",
+      "request_extra": {
+        "thinking": {
+          "type": "disabled"
+        },
+        "output_config": {
+          "effort": "medium"
+        }
+      }
+    },
+    "large": {
+      "label": "Frontier / Reasoning",
+      "model": "claude-sonnet-5-5",
+      "base_url": "https://api.anthropic.com",
+      "api_key_env": "ANTHROPIC_API_KEY",
+      "input_per_1m": 0,
+      "output_per_1m": 0,
+      "provider": "anthropic",
+      "request_extra": {
+        "thinking": {
+          "type": "between_tools"
+        },
+        "output_config": {
+          "effort": "medium"
+        }
+      },
+      "_note": "Sonnet 5.5 rejects thinking:disabled (400). between_tools turns off up-front thinking at effort high or below. Verify in the pilot that thinking blocks seen = 0."
+    },
+    "cache": {
+      "label": "Semantic cache lookup",
+      "lookup_url_env": "CACHE_LOOKUP_URL",
+      "per_request_usd": 0,
+      "_note": "Local cache has no per-call fee; set a real figure if your embedding step is billed."
+    }
+  },
+  "prompts": {
+    "count": 300,
+    "max_output_tokens": 300,
+    "concurrency": 4,
+    "file": "benchmarker/prompts.jsonl",
+    "_comment": "One JSON object per line: {\"prompt\": \"...\"}. Use non-sensitive prompts of varied length."
+  }
+}
