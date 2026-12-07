@@ -49,6 +49,15 @@ export default function MethodologyDrawer({ data }: { data: Benchmarks }) {
         <li>
           Cache hit rate is a slider you set. The benchmark measures lookup speed, not how often real traffic would hit.
         </li>
+        <li>
+          Answer quality is not measured: nothing here checks that small-model answers, or cached answers, are good enough for your requests.
+        </li>
+        <li>
+          Latency was measured one request at a time with no load, so real tail latency will be higher. The p95 and p99 figures rest on 300 samples and are uncertain.
+        </li>
+        <li>
+          Full methodology, a worked example and the complete list of limitations are in the <code>docs/</code> folder of the repository.
+        </li>
       </ul>
     </details>
   )
