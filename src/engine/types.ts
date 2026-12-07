@@ -73,3 +73,10 @@ export interface Scenario {
   /** Which prompt-length bucket's TTFT to use for latency. Absent means all (pooled). Does not affect cost. */
   promptLen?: PromptLen
 }
+
+export interface LatencyResult {
+  naive: Percentiles
+  routed: Percentiles
+  /** 'mixture': true quantiles of the simulated request mix. 'blend': weighted average of per-tier percentiles (approximate). */
+  method: 'mixture' | 'blend'
+}

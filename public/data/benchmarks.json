@@ -17,7 +17,7 @@
   "tiers": {
     "small": {
       "id": "small",
-      "label": "Small / Fast",
+      "label": "Small model",
       "model": "gpt-6-luna",
       "samples": 300,
       "ttftMs": {
@@ -35,7 +35,7 @@
     },
     "large": {
       "id": "large",
-      "label": "Frontier / Reasoning",
+      "label": "Large model",
       "model": "gpt-6-sol",
       "samples": 300,
       "ttftMs": {

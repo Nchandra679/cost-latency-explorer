@@ -1,4 +1,4 @@
-import type { Benchmarks, PercentileKey, Percentiles, PromptLen, Scenario, TierTelemetry } from './types'
+import type { Benchmarks, LatencyResult, PercentileKey, Percentiles, PromptLen, Scenario, TierTelemetry } from './types'
 
 const PCTS: PercentileKey[] = ['p50', 'p95', 'p99']
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
@@ -8,8 +8,22 @@ export function requestCost(t: TierTelemetry, s: Scenario): number {
   return (s.inputTokens * t.inputPer1M + s.outputTokens * t.outputPer1M) / 1e6
 }
 
+/** Monthly USD by component of the routed bill. Sums to the routed total. */
+export interface CostParts {
+  infra: number
+  /** Cache lookups, charged on every request. */
+  lookup: number
+  /** First attempts on the small model. */
+  small: number
+  /** Large-model calls made after a small attempt was rejected. */
+  escalated: number
+  /** Requests sent straight to the large model. */
+  large: number
+}
+
 export interface CostBreakdown {
   naive: number
+  parts: CostParts
   routed: number
   /** Expected routed cost per request, excluding fixed infra. */
   routedPerRequest: number
@@ -19,7 +33,7 @@ export interface CostBreakdown {
 
 /**
  * Cost_total = C_infra + N * [ C_cache + (1-h) * ( r*(C_small + p_fail*C_large) + (1-r)*C_large ) ]
- * Naive baseline = N * C_large (100% frontier model).
+ * Naive baseline = N * C_large (every request on the large model).
  *
  * DEVIATION FROM THE ROADMAP FORMULA, which charges the lookup only on hits (h*C_cache): every request
  * must query the cache before it is known to be a hit or a miss, so C_cache applies to all N requests.
@@ -36,7 +50,15 @@ export function costs(b: Benchmarks, s: Scenario): CostBreakdown {
   const routedPerRequest = cCache + (1 - h) * miss
   const naive = s.volume * cLarge
   const routed = b.infraMonthlyUsd + s.volume * routedPerRequest
-  return { naive, routed, routedPerRequest, largePerRequest: cLarge, savings: naive - routed }
+  const n = s.volume
+  const parts: CostParts = {
+    infra: b.infraMonthlyUsd,
+    lookup: n * cCache,
+    small: n * (1 - h) * r * cSmall,
+    escalated: n * (1 - h) * r * p * cLarge,
+    large: n * (1 - h) * (1 - r) * cLarge,
+  }
+  return { naive, parts, routed, routedPerRequest, largePerRequest: cLarge, savings: naive - routed }
 }
 
 /**
@@ -88,13 +110,6 @@ export function forPromptLength(b: Benchmarks, len: PromptLen = 'all'): Benchmar
       large: { ...b.tiers.large, ttftMs: x.large },
     },
   }
-}
-
-export interface LatencyResult {
-  naive: Percentiles
-  routed: Percentiles
-  /** 'mixture': true quantiles of the simulated request mix. 'blend': weighted average of per-tier percentiles (approximate). */
-  method: 'mixture' | 'blend'
 }
 
 /**

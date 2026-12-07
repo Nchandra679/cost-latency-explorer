@@ -47,6 +47,16 @@ describe('costs', () => {
   })
 })
 
+describe('cost breakdown', () => {
+  it('parts add up to the routed total', () => {
+    for (const sc of [base, { ...base, cacheHit: 0 }, { ...base, smallShare: 1, failRate: 1 }, { ...base, volume: 0 }]) {
+      const c = costs(b, sc)
+      const sum = c.parts.infra + c.parts.lookup + c.parts.small + c.parts.escalated + c.parts.large
+      expect(sum).toBeCloseTo(c.routed, 6)
+    }
+  })
+})
+
 describe('crossover', () => {
   it('volume crossover is where routed equals naive', () => {
     const v = crossoverVolume(b, base)!
