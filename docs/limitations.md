@@ -65,6 +65,11 @@ and the [methodology](methodology.md) page explains how the numbers are made.
 
 - **Two models, one provider, one day.** This is a snapshot of `gpt-6-luna` and `gpt-6-sol` as measured on 6 to 7 December 2026, not a survey of
   routing in general. Model behaviour and pricing change.
+- **Newer models were not measured.** On 6 December 2026 OpenAI's pricing page also listed `gpt-6.2-sol` at the same $2.00 / $10.00 per million
+  tokens as the measured `gpt-6-sol`, with cheaper cached input, as well as `gpt-6.1-sol` and `gpt-6.1-terra`. A newer large model at the same
+  price may be faster or better, so the latency figures here may not describe the model a new customer would pick today.
+  The small model, `gpt-6-luna`, appeared to be the current one. Re-run the benchmark with a different model by following
+  [running-the-benchmark.md](running-the-benchmark.md).
 - **Examples are illustrative.** The presets are chosen to show a range of outcomes, including ones where routing loses money or
   is slower. They are not typical, benchmarked or recommended settings.
 - **No affiliation.** This project is independent and is not affiliated with or endorsed by OpenAI. Model names are used only to
