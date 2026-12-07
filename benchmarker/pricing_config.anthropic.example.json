@@ -6,7 +6,7 @@
   "network_ms_note": "Measured as HTTP round-trip to a trivial endpoint; see run_benchmarks.py",
   "tiers": {
     "small": {
-      "label": "Small / Fast",
+      "label": "Small model",
       "model": "claude-haiku-5-5",
       "base_url": "https://api.anthropic.com",
       "api_key_env": "ANTHROPIC_API_KEY",
@@ -23,7 +23,7 @@
       }
     },
     "large": {
-      "label": "Frontier / Reasoning",
+      "label": "Large model",
       "model": "claude-sonnet-5-5",
       "base_url": "https://api.anthropic.com",
       "api_key_env": "ANTHROPIC_API_KEY",

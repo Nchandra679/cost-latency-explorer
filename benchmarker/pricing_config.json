@@ -6,7 +6,7 @@
   "network_ms_note": "Measured as HTTP round-trip to a trivial endpoint; see run_benchmarks.py",
   "tiers": {
     "small": {
-      "label": "Small / Fast",
+      "label": "Small model",
       "model": "gpt-6-luna",
       "base_url": "https://api.openai.com/v1",
       "api_key_env": "OPENAI_API_KEY",
@@ -21,7 +21,7 @@
       "concurrency": 1
     },
     "large": {
-      "label": "Frontier / Reasoning",
+      "label": "Large model",
       "model": "gpt-6-sol",
       "base_url": "https://api.openai.com/v1",
       "api_key_env": "OPENAI_API_KEY",
