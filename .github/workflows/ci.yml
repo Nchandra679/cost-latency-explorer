@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Lint, type-check, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      # The build script runs tsc --noEmit before vite build.
+      - run: npm run build
+      # Also validates the public/data/benchmarks.json schema, so a bad regeneration fails here.
+      - run: npm test
+
+  benchmarker:
+    name: Benchmarker tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: benchmarker/cache_service/requirements.txt
+      # fastembed is imported lazily and tests use the hash embedder, so skip the model download.
+      - run: pip install fastapi numpy redis httpx pytest fakeredis
+      - run: python -m pytest -q benchmarker/tests
